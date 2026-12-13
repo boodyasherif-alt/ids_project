@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aegis Portal — Dashboard</title>
+<style>
+:root{--bg:#0b1020;--panel:#121a33;--line:#24304f;--text:#e8edf9;--muted:#95a3c4;--brand:#4f7cff}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--text);background:var(--bg)}
+header{display:flex;align-items:center;gap:10px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+.logo{width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#4f7cff,#7a5cff);display:grid;place-items:center;font-weight:800;color:#fff}
+main{padding:24px;max-width:1000px;margin:0 auto}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+.card .n{font-size:28px;font-weight:700;margin-top:6px}
+.muted{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+h1{font-size:20px}
+@media(max-width:700px){.grid{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<header><div class="logo">A</div><b>Aegis Portal</b><span style="color:var(--muted);margin-left:auto">admin@aegis.local</span></header>
+<main>
+<h1>Operations Dashboard</h1>
+<div class="grid">
+<div class="card"><div class="muted">Active users</div><div class="n">1,284</div></div>
+<div class="card"><div class="muted">Open tickets</div><div class="n">37</div></div>
+<div class="card"><div class="muted">Servers online</div><div class="n">12 / 12</div></div>
+</div>
+</main></body></html>
