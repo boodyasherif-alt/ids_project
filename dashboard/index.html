@@ -1,0 +1,178 @@
+﻿<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid IDS Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0b0f17;--panel:#121826;--panel2:#182033;--line:#243049;--text:#e6ebf5;--muted:#8a97b3;
+--red:#ff4d5e;--orange:#ff9f43;--yellow:#ffd166;--green:#2ecc71;--blue:#4dabf7;--purple:#b197fc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:16px;padding:14px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{font-size:18px;margin:0;font-weight:600;letter-spacing:.3px}
+header h1 span{color:var(--blue)}
+.status{display:flex;gap:14px;margin-left:auto;align-items:center;color:var(--muted);font-size:13px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;background:var(--muted)}
+.dot.ok{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot.bad{background:var(--red)}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+main{padding:18px 22px;display:grid;gap:16px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.kpi .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.8px}
+.kpi .value{font-size:30px;font-weight:600;margin-top:4px}
+.kpi.high .value{color:var(--red)}
+.row{display:grid;grid-template-columns:2fr 1fr;gap:16px}
+.card h2{margin:0 0 12px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;font-weight:600}
+.chartbox{position:relative;height:240px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;color:var(--muted);font-weight:500;padding:8px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--panel)}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.new td{animation:flash 2.5s ease-out}
+@keyframes flash{from{background:rgba(77,171,247,.25)}to{background:transparent}}
+.tablewrap{max-height:420px;overflow:auto}
+.badge{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:600}
+.src-Suricata{background:rgba(77,171,247,.15);color:var(--blue)}
+.src-ML{background:rgba(177,151,252,.15);color:var(--purple)}
+.sev-1{background:rgba(255,77,94,.15);color:var(--red)}
+.sev-2{background:rgba(255,159,67,.15);color:var(--orange)}
+.sev-3{background:rgba(255,209,102,.15);color:var(--yellow)}
+.mono{font-family:Consolas,monospace}
+.muted{color:var(--muted)}
+.attackers li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.attackers ul{list-style:none;margin:0;padding:0}
+.empty{color:var(--muted);text-align:center;padding:30px}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span>&#9673;</span> Hybrid IDS</h1>
+  <select id="range">
+    <option value="1">Last hour</option>
+    <option value="24" selected>Last 24 hours</option>
+    <option value="168">Last 7 days</option>
+  </select>
+  <div class="status">
+    <span><span class="dot" id="st-suricata"></span>Suricata</span>
+    <span><span class="dot" id="st-ml"></span>ML engine</span>
+    <span id="updated">-</span>
+  </div>
+</header>
+<main>
+  <section class="kpis">
+    <div class="card kpi"><div class="label">Incidents</div><div class="value" id="k-inc">0</div></div>
+    <div class="card kpi"><div class="label">Alerts</div><div class="value" id="k-alerts">0</div></div>
+    <div class="card kpi"><div class="label">Attackers</div><div class="value" id="k-att">0</div></div>
+    <div class="card kpi high"><div class="label">High severity</div><div class="value" id="k-high">0</div></div>
+  </section>
+
+  <section class="row">
+    <div class="card"><h2>Alerts per minute (last 60 min)</h2><div class="chartbox"><canvas id="timeline"></canvas></div></div>
+    <div class="card"><h2>Top attack types</h2><div class="chartbox"><canvas id="types"></canvas></div></div>
+  </section>
+
+  <section class="row">
+    <div class="card">
+      <h2>Live incidents</h2>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Last seen</th><th>Source</th><th>Attacker</th><th>Attack</th><th>Severity</th><th>Hits</th><th>Targets</th></tr></thead>
+        <tbody id="incidents"></tbody>
+      </table></div>
+    </div>
+    <div class="card attackers"><h2>Top attackers</h2><ul id="attackers"></ul></div>
+  </section>
+</main>
+
+<script>
+const SEV = {1: "High", 2: "Medium", 3: "Low"};
+const fmtTime = t => new Date(t * 1000).toLocaleString([], {month: "short", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit"});
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const hours = () => document.getElementById("range").value;
+let seen = new Set(), first = true;
+
+Chart.defaults.color = "#8a97b3";
+Chart.defaults.borderColor = "#243049";
+const tl = new Chart(document.getElementById("timeline"), {
+  type: "bar",
+  data: {labels: [], datasets: [
+    {label: "Suricata", data: [], backgroundColor: "#4dabf7", stack: "s"},
+    {label: "ML", data: [], backgroundColor: "#b197fc", stack: "s"}]},
+  options: {maintainAspectRatio: false, animation: false,
+    scales: {x: {stacked: true, ticks: {maxTicksLimit: 8}}, y: {stacked: true, beginAtZero: true}}}
+});
+const ty = new Chart(document.getElementById("types"), {
+  type: "bar",
+  data: {labels: [], datasets: [{data: [], backgroundColor: []}]},
+  options: {indexAxis: "y", maintainAspectRatio: false, animation: false,
+    plugins: {legend: {display: false}},
+    scales: {y: {ticks: {callback(v) {const l = this.getLabelForValue(v); return l.length > 28 ? l.slice(0, 27) + "…" : l;}}}}}
+});
+
+async function get(path) {
+  const r = await fetch(path + (path.includes("?") ? "&" : "?") + "hours=" + hours());
+  return r.json();
+}
+
+async function refresh() {
+  try {
+    const [sum, inc, att, health] = await Promise.all([
+      get("/api/summary"), get("/api/incidents?limit=100"), get("/api/attackers"), get("/api/health")]);
+
+    document.getElementById("k-inc").textContent = sum.totals.incidents.toLocaleString();
+    document.getElementById("k-alerts").textContent = sum.totals.alerts.toLocaleString();
+    document.getElementById("k-att").textContent = sum.totals.attackers.toLocaleString();
+    const high = (sum.by_severity.find(s => s.severity === 1) || {incidents: 0}).incidents;
+    document.getElementById("k-high").textContent = high.toLocaleString();
+
+    tl.data.labels = sum.timeline.minutes.map(m => new Date(m * 60000).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}));
+    tl.data.datasets[0].data = sum.timeline.Suricata;
+    tl.data.datasets[1].data = sum.timeline.ML;
+    tl.update();
+
+    ty.data.labels = sum.by_attack.map(a => a.attack);
+    ty.data.datasets[0].data = sum.by_attack.map(a => a.alerts);
+    ty.data.datasets[0].backgroundColor = sum.by_attack.map(a => a.source === "ML" ? "#b197fc" : "#4dabf7");
+    ty.update();
+
+    const body = document.getElementById("incidents");
+    if (!inc.length) body.innerHTML = '<tr><td colspan="7" class="empty">No incidents in this period</td></tr>';
+    else body.innerHTML = inc.map(i => {
+      const isNew = !first && !seen.has(i.id + ":" + i.count);
+      const conf = i.avg_conf != null ? ` <span class="muted">(${Math.round(i.avg_conf * 100)}%)</span>` : "";
+      const loc = i.city ? `${i.country}, ${i.city}` : i.country;
+      return `<tr class="${isNew ? "new" : ""}">
+        <td class="muted">${fmtTime(i.last_seen)}</td>
+        <td><span class="badge src-${esc(i.source)}">${esc(i.source)}</span></td>
+        <td><div class="mono">${esc(i.attacker)}</div><div class="muted">${esc(loc)}</div></td>
+        <td>${esc(i.attack)}${conf}</td>
+        <td><span class="badge sev-${i.severity}">${SEV[i.severity] || i.severity}</span></td>
+        <td>${i.count.toLocaleString()}</td>
+        <td class="mono muted">${esc(i.targets)}</td></tr>`;
+    }).join("");
+    seen = new Set(inc.map(i => i.id + ":" + i.count));
+    first = false;
+
+    const ul = document.getElementById("attackers");
+    ul.innerHTML = att.length ? att.map(a => `<li>
+        <div><div class="mono">${esc(a.attacker)}</div><div class="muted">${esc(a.city ? a.country + ", " + a.city : a.country)}</div></div>
+        <div style="text-align:right"><div>${a.alerts.toLocaleString()} alerts</div><div class="muted">${a.incidents} incidents</div></div></li>`).join("")
+      : '<li class="empty">No attackers</li>';
+
+    const ok = s => s.exists && s.seconds_since_update !== null && s.seconds_since_update < 120;
+    document.getElementById("st-suricata").className = "dot " + (ok(health.suricata) ? "ok" : "bad");
+    document.getElementById("st-ml").className = "dot " + (ok(health.ml) ? "ok" : "bad");
+    document.getElementById("updated").textContent = "Updated " + new Date().toLocaleTimeString();
+  } catch (e) {
+    document.getElementById("updated").textContent = "Server unreachable";
+  }
+}
+
+document.getElementById("range").addEventListener("change", () => { first = true; refresh(); });
+refresh();
+setInterval(refresh, 5000);
+</script>
+</body>
+</html>

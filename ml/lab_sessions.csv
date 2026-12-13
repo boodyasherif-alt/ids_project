@@ -1,0 +1,26 @@
+label,start,end,note
+BENIGN,2026-11-22 19:56:16,2026-11-22 20:02:31,ssh normal logins
+BENIGN,2026-11-22 20:03:24,2026-11-22 20:04:35,http browsing
+BruteForce,2026-11-22 20:05:20,2026-11-22 20:05:31,hydra t4 testuser
+BruteForce,2026-11-22 20:05:42,2026-11-22 20:06:00,hydra t1 admin
+BruteForce,2026-11-22 20:06:12,2026-11-22 20:06:24,hydra t8 multi-user
+BruteForce,2026-11-22 20:15:43,2026-11-22 20:15:55,TEST hydra t6 backup
+BENIGN,2026-11-22 20:15:59,2026-11-22 20:20:31,TEST ssh logins
+BruteForce,2026-11-22 20:22:44,2026-11-22 20:23:25,TEST2 hydra t6 backup
+BENIGN,2026-11-22 20:39:05,2026-11-22 20:39:21,TEST3 ssh logins
+BENIGN,2026-11-22 20:39:31,2026-11-22 20:39:57,TEST3 http
+BruteForce,2026-11-22 20:40:17,2026-11-22 20:40:38,TEST3 hydra t6 oracle
+BENIGN,2026-11-22 20:42:33,2026-11-22 20:42:44,scp file uploads
+BENIGN,2026-11-22 20:43:01,2026-11-22 20:43:13,ssh longer commands
+BENIGN,2026-11-22 20:43:30,2026-11-22 20:46:10,http downloads
+BruteForce,2026-11-22 20:46:25,2026-11-22 20:46:38,hydra t4 webadmin otherlist
+BruteForce,2026-11-22 20:48:51,2026-11-22 20:49:04,medusa t4 postgres
+BruteForce,2026-11-24 20:23:26,2026-11-24 20:23:44,v3 ftp hydra t4
+BruteForce,2026-11-24 20:24:14,2026-11-24 20:24:34,v3 ftp admin t4
+BruteForce,2026-11-24 20:24:50,2026-11-24 20:25:01,v3 ssh slow t2
+BENIGN,2026-11-24 20:25:14,2026-11-24 20:25:56,v3 ftp downloads
+BruteForce,2026-11-24 20:26:33,2026-11-24 20:26:52,TEST4 ftp guest
+BENIGN,2026-11-24 20:27:05,2026-11-24 20:27:34,TEST4 mixed normal
+DoS,2026-11-29 05:18:53,2026-11-29 05:23:57,slowloris short1
+DoS,2026-11-29 05:24:55,2026-11-29 05:25:42,slowloris short2
+DoS,2026-11-29 05:25:51,2026-11-29 05:26:39,TEST5 slowloris

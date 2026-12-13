@@ -1,0 +1,21 @@
+Leave-One-Session-Out (lab):
+session 1 BENIGN flows=20 correct=100.0%
+session 2 BENIGN flows=60 correct=100.0%
+session 3 BruteForce flows=56 correct=100.0%
+session 4 BruteForce flows=54 correct=100.0%
+session 5 BruteForce flows=131 correct=100.0%
+
+CIC test set:
+              precision    recall  f1-score   support
+
+      BENIGN     0.9999    0.9980    0.9989    419012
+         Bot     0.6755    0.9846    0.8013       389
+  BruteForce     0.9989    0.9984    0.9986      1830
+        DDoS     0.9992    0.9999    0.9996     25603
+         DoS     0.9926    0.9994    0.9960     38749
+    PortScan     0.9887    0.9995    0.9941     18139
+   WebAttack     0.7153    0.9837    0.8283       429
+
+    accuracy                         0.9982    504151
+   macro avg     0.9100    0.9948    0.9452    504151
+weighted avg     0.9984    0.9982    0.9983    504151

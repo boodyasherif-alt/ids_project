@@ -1,0 +1,16 @@
+Train time: 75.2s
+Macro F1: 0.9632
+
+              precision    recall  f1-score   support
+
+      BENIGN     0.9996    0.9987    0.9991    419012
+         Bot     0.7291    0.9203    0.8136       389
+  BruteForce     0.9995    0.9978    0.9986      1830
+        DDoS     0.9996    0.9998    0.9997     25603
+         DoS     0.9949    0.9983    0.9966     38749
+    PortScan     0.9892    0.9963    0.9927     18139
+   WebAttack     0.9163    0.9697    0.9422       429
+
+    accuracy                         0.9985    504151
+   macro avg     0.9469    0.9830    0.9632    504151
+weighted avg     0.9986    0.9985    0.9985    504151

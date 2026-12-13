@@ -1,0 +1,35 @@
+Leave-One-Session-Out:
+session 1   BENIGN     flows=20   correct=100.0%  note: ssh normal logins
+session 2   BENIGN     flows=60   correct= 80.0%  note: http browsing
+session 3   BruteForce flows=56   correct=100.0%  note: hydra t4 testuser
+session 4   BruteForce flows=54   correct=100.0%  note: hydra t1 admin
+session 5   BruteForce flows=131  correct=100.0%  note: hydra t8 multi-user
+session 12  BENIGN     flows=5    correct=100.0%  note: scp file uploads
+session 13  BENIGN     flows=2    correct=100.0%  note: ssh longer commands
+session 14  BENIGN     flows=107  correct= 17.8%  note: http downloads
+session 15  BruteForce flows=207  correct=100.0%  note: hydra t4 webadmin otherlist
+session 16  BruteForce flows=88   correct=  0.0%  note: medusa t4 postgres
+session 17  BruteForce flows=4    correct=100.0%  note: v3 ftp hydra t4
+session 18  BruteForce flows=4    correct=100.0%  note: v3 ftp admin t4
+session 19  BruteForce flows=55   correct=100.0%  note: v3 ssh slow t2
+session 20  BENIGN     flows=15   correct=100.0%  note: v3 ftp downloads
+session 23  DoS        flows=1516 correct=  0.1%  note: slowloris short1
+session 24  DoS        flows=214  correct=  6.5%  note: slowloris short2
+
+CIC test Macro F1: 0.9614
+              precision    recall  f1-score   support
+
+      BENIGN     0.9996    0.9987    0.9991    419012
+         Bot     0.7218    0.9203    0.8090       389
+  BruteForce     0.9995    0.9995    0.9995      1830
+        DDoS     0.9997    0.9998    0.9997     25603
+         DoS     0.9953    0.9984    0.9969     38749
+    PortScan     0.9892    0.9967    0.9929     18139
+   WebAttack     0.9002    0.9674    0.9326       429
+
+    accuracy                         0.9986    504151
+   macro avg     0.9436    0.9830    0.9614    504151
+weighted avg     0.9986    0.9986    0.9986    504151
+
+Unseen TEST5 sessions (before -> after):
+DoS flows=1464  0.0% detected -> 99.7% detected
