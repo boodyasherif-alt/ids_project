@@ -201,6 +201,54 @@ def query(sql, args=()):
         return [dict(zip(cols, r)) for r in cur.fetchall()]
 
 
+PROTO_NAME = {"6": "TCP", "17": "UDP", "1": "ICMP"}
+
+
+def recent_connections(limit=100, ip=None):
+    """Return the most recent flows from ml_flows.csv (ALL traffic, not just attacks)."""
+    if not os.path.exists(ML_LOG):
+        return []
+    # read only the tail of the file for speed
+    with open(ML_LOG, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        size = f.tell()
+        f.seek(max(0, size - 400 * 1024))
+        data = f.read().decode("utf-8", "ignore")
+    lines = data.splitlines()
+    hdr = ml_header
+    if hdr is None:
+        try:
+            with open(ML_LOG, encoding="utf-8", errors="ignore") as f:
+                hdr = next(csv.reader(f))
+        except Exception:
+            return []
+    out = []
+    for line in reversed(lines):
+        if not line.strip() or line.startswith("time,"):
+            continue
+        try:
+            row = dict(zip(hdr, next(csv.reader([line]))))
+        except Exception:
+            continue
+        if "src" not in row or "prediction" not in row:
+            continue
+        if ip and ip not in (row.get("src"), row.get("dst")):
+            continue
+        out.append({
+            "time": row.get("time"),
+            "src": row.get("src"),
+            "dst": row.get("dst"),
+            "dport": row.get("dport"),
+            "proto": PROTO_NAME.get(str(row.get("proto")), row.get("proto")),
+            "packets": row.get("packets"),
+            "prediction": row.get("prediction"),
+            "confidence": row.get("confidence"),
+        })
+        if len(out) >= limit:
+            break
+    return out
+
+
 def api(path, qs):
     hours = float(qs.get("hours", ["24"])[0])
     since = time.time() - hours * 3600
@@ -233,6 +281,10 @@ def api(path, qs):
         return query("SELECT attacker, country, city, SUM(count) AS alerts, COUNT(*) AS incidents, "
                      "MAX(last_seen) AS last_seen, GROUP_CONCAT(DISTINCT attack) AS attacks "
                      "FROM incidents WHERE last_seen>=? GROUP BY attacker ORDER BY alerts DESC LIMIT 10", (since,))
+    if path == "/api/connections":
+        limit = int(qs.get("limit", ["120"])[0])
+        ip = (qs.get("ip", [""])[0] or "").strip() or None
+        return recent_connections(limit, ip)
     if path == "/api/health":
         out = {}
         for name, p in (("suricata", EVE), ("ml", r"C:\ids\logs\ml_heartbeat.txt")):

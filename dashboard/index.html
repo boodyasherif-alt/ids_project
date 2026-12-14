@@ -39,6 +39,10 @@ tr.new td{animation:flash 2.5s ease-out}
 .sev-1{background:rgba(255,77,94,.15);color:var(--red)}
 .sev-2{background:rgba(255,159,67,.15);color:var(--orange)}
 .sev-3{background:rgba(255,209,102,.15);color:var(--yellow)}
+.p-benign{background:rgba(138,151,179,.15);color:var(--muted)}
+.p-attack{background:rgba(255,77,94,.15);color:var(--red)}
+.filterbar{display:flex;gap:10px;align-items:center;margin-bottom:12px}
+.filterbar input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:6px 10px;font-size:13px;min-width:260px}
 .mono{font-family:Consolas,monospace}
 .muted{color:var(--muted)}
 .attackers li{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
@@ -83,6 +87,18 @@ tr.new td{animation:flash 2.5s ease-out}
       </table></div>
     </div>
     <div class="card attackers"><h2>Top attackers</h2><ul id="attackers"></ul></div>
+  </section>
+
+  <section class="card">
+    <h2>Live connections &mdash; all traffic in &amp; out</h2>
+    <div class="filterbar">
+      <input id="conn-ip" type="text" placeholder="Filter by IP (e.g. 192.168.56.101)">
+      <span class="muted" id="conn-count"></span>
+    </div>
+    <div class="tablewrap"><table>
+      <thead><tr><th>Time</th><th>Source</th><th>Destination</th><th>Port</th><th>Proto</th><th>Packets</th><th>Verdict</th></tr></thead>
+      <tbody id="connections"></tbody>
+    </table></div>
   </section>
 </main>
 
@@ -170,9 +186,38 @@ async function refresh() {
   }
 }
 
+async function refreshConnections() {
+  try {
+    const ip = document.getElementById("conn-ip").value.trim();
+    const r = await fetch("/api/connections?limit=150" + (ip ? "&ip=" + encodeURIComponent(ip) : ""));
+    const rows = await r.json();
+    const body = document.getElementById("connections");
+    document.getElementById("conn-count").textContent = rows.length ? rows.length + " recent flows" + (ip ? " for " + ip : "") : "";
+    if (!rows.length) { body.innerHTML = '<tr><td colspan="7" class="empty">No connections recorded yet</td></tr>'; return; }
+    body.innerHTML = rows.map(c => {
+      const attack = c.prediction && c.prediction !== "BENIGN";
+      const pct = c.confidence ? " " + Math.round(parseFloat(c.confidence) * 100) + "%" : "";
+      const verdict = attack
+        ? `<span class="badge p-attack">${esc(c.prediction)}${pct}</span>`
+        : `<span class="badge p-benign">benign</span>`;
+      return `<tr>
+        <td class="muted">${esc(c.time)}</td>
+        <td class="mono">${esc(c.src)}</td>
+        <td class="mono">${esc(c.dst)}</td>
+        <td class="mono">${esc(c.dport)}</td>
+        <td>${esc(c.proto)}</td>
+        <td>${esc(c.packets)}</td>
+        <td>${verdict}</td></tr>`;
+    }).join("");
+  } catch (e) {}
+}
+
 document.getElementById("range").addEventListener("change", () => { first = true; refresh(); });
+document.getElementById("conn-ip").addEventListener("input", refreshConnections);
 refresh();
+refreshConnections();
 setInterval(refresh, 5000);
+setInterval(refreshConnections, 5000);
 </script>
 </body>
 </html>
